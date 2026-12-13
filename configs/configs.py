@@ -1,0 +1,21 @@
+import os
+from utils.general import dict_to_namespace
+from dotenv import load_dotenv
+load_dotenv()
+
+envParams = {
+    "ENV": os.getenv("ENV"), # production / dev
+    "APP":{
+        "HOST": os.getenv("APP_HOST"),
+        "PORT": int(os.getenv("APP_PORT")),
+        "STATIC_DIR": os.getenv("APP_STATIC_DIR"),
+        
+        "SECRET_KEY": os.getenv("APP_SECRET_KEY"),
+        "ALGORITHM": os.getenv("APP_ALGORITHM", "HS256"),
+        "ACCESS_TOKEN_EXPIRE_MINUTES": int(os.getenv("APP_ACCESS_TOKEN_EXPIRE_MINUTES", 60)),
+    },
+    
+    "TIMEZONE": "Asia/Ho_Chi_Minh",
+}
+
+envParams = dict_to_namespace(envParams)

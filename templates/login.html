@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Đăng nhập</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="center-box">
+    <form id="loginForm" class="card">
+      <h2>Đăng nhập</h2>
+      <div class="form-group">
+        <input type="text" id="username" placeholder="Tài khoản (admin)" required />
+      </div>
+      <div class="form-group">
+        <input type="password" id="password" placeholder="Mật khẩu (123456)" required />
+      </div>
+      <button type="submit" class="btn">Đăng nhập</button>
+      <div id="error" class="error"></div>
+    </form>
+  </div>
+
+  <script>
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errorEl = document.getElementById("error");
+      errorEl.textContent = "";
+
+      const res = await fetch("/api/v1/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById("username").value,
+          password: document.getElementById("password").value
+        })
+      });
+
+      if (res.ok) {
+        window.location.href = "/dashboard";
+      } else {
+        const data = await res.json();
+        errorEl.textContent = data.detail || "Đăng nhập thất bại";
+      }
+    });
+  </script>
+</body>
+</html>

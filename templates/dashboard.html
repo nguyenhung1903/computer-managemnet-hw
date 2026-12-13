@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="navbar">
+    <strong>My FastAPI App</strong>
+    <div>
+      <span style="margin-right: 16px;">Xin chào, <b>{{ username }}</b></span>
+      <button class="btn btn-danger" onclick="logout()">Đăng xuất</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <h2>Tổng quan</h2>
+    <div class="grid">
+      <div class="stat-card">
+        <h3>Trạng thái API</h3>
+        <p style="color: #16a34a;">Hoạt động</p>
+      </div>
+      <div class="stat-card">
+        <h3>Người dùng hiện tại</h3>
+        <p>{{ username }}</p>
+      </div>
+      <div class="stat-card">
+        <h3>Phiên bản API</h3>
+        <p>v1</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    async function logout() {
+      await fetch("/api/v1/auth/logout", { method: "POST" });
+      window.location.href = "/login";
+    }
+  </script>
+</body>
+</html>
