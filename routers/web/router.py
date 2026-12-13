@@ -12,15 +12,11 @@ async def root(request: Request):
 
 @web_router.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request):
-    return templates.TemplateResponse(
-        request=request,
-        name="login.html",
-        context={"error": "Invalid credentials"}
-    )
+    if get_current_user(request): return RedirectResponse("/dashboard")
+    return templates.TemplateResponse(request=request,name="login.html",context={"error": "Invalid credentials"})
 
 @web_router.get("/dashboard", response_class=HTMLResponse)
 async def dashboard_page(request: Request):
     user = get_current_user(request)
-    if not user:
-        return RedirectResponse("/login")
-    return templates.TemplateResponse("dashboard.html", {"request": request, "username": user})
+    if not user: return RedirectResponse("/login")
+    return templates.TemplateResponse(request=request, name="dashboard.html", context={"username": user})
