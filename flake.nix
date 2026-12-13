@@ -21,6 +21,8 @@
           python312Packages.apscheduler
           python312Packages.requests
           python312Packages.pyjwt
+          python312Packages.bcrypt
+          python312Packages.jinja2
         ];
       };
     };
