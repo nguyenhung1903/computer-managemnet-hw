@@ -18,4 +18,17 @@ def init_db() -> None:
                 update_time TEXT NOT NULL
             )
         """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS devices (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                ip TEXT UNIQUE NOT NULL,
+                pc_status TEXT NOT NULL DEFAULT 'OFF',
+                uptime INTEGER NOT NULL DEFAULT 0,
+                last_seen TEXT,
+                create_time TEXT NOT NULL,
+                update_time TEXT NOT NULL
+            )
+        """)
         conn.commit()

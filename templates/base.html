@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Computer Management{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="navbar-left">
+        <a href="/dashboard" class="navbar-brand">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span>Computer Management</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Main navigation">
+          <a href="/dashboard" class="nav-link {{ 'active' if active_page == 'dashboard' else '' }}">Dashboard</a>
+          <a href="/logs" class="nav-link {{ 'active' if active_page == 'logs' else '' }}">Logs</a>
+        </nav>
+      </div>
+
+      <div class="navbar-right">
+        <span class="user-badge">{{ username }}</span>
+        <button class="btn btn-outline btn-sm" onclick="logout()">Logout</button>
+      </div>
+
+      <!-- Nút mở menu trên điện thoại -->
+      <button
+        id="mobileMenuBtn"
+        class="mobile-menu-btn"
+        aria-label="Toggle navigation"
+        aria-expanded="false"
+        onclick="toggleMobileMenu()"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Menu xổ xuống cho màn hình điện thoại -->
+    <div id="mobileMenu" class="mobile-menu">
+      <a href="/dashboard" class="mobile-nav-link {{ 'active' if active_page == 'dashboard' else '' }}">Dashboard</a>
+      <a href="/logs" class="mobile-nav-link {{ 'active' if active_page == 'logs' else '' }}">Logs</a>
+      <div class="mobile-user-row">
+        <span>Signed in as <b>{{ username }}</b></span>
+        <button class="btn btn-outline btn-sm" onclick="logout()">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    function toggleMobileMenu() {
+      const menu = document.getElementById("mobileMenu");
+      const btn = document.getElementById("mobileMenuBtn");
+      const isOpen = menu.classList.toggle("open");
+      btn.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    async function logout() {
+      await fetch("/api/v1/auth/logout", { method: "POST" });
+      window.location.href = "/login";
+    }
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

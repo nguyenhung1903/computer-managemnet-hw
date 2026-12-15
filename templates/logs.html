@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Logs — Computer Management{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2>Activity Logs (<span id="logCount">0</span>)</h2>
+  <div class="toolbar-actions">
+    <select id="statusFilter" class="select-input" onchange="fetchLogs()">
+      <option value="">All Status</option>
+      <option value="SUCCESS">Success</option>
+      <option value="FAILED">Failed</option>
+    </select>
+    <button class="btn btn-outline btn-sm" onclick="fetchLogs()">Refresh</button>
+    <button class="btn btn-danger btn-sm" onclick="clearAllLogs()">Clear</button>
+  </div>
+</div>
+
+<div id="logBanner" class="status-banner"></div>
+
+<div id="logsTableWrap" class="table-wrap" style="display: none;">
+  <table class="logs-table">
+    <thead>
+      <tr>
+        <th style="width: 175px;">Time</th>
+        <th style="width: 110px;">Status</th>
+        <th style="width: 135px;">Action</th>
+        <th style="width: 190px;">Target</th>
+        <th>Message</th>
+        <th style="width: 100px;">User</th>
+      </tr>
+    </thead>
+    <tbody id="logsTableBody"></tbody>
+  </table>
+</div>
+
+<div id="logsEmpty" class="empty-state" style="display: none;">
+  <p style="font-weight: 600; color: #374151; margin-bottom: 4px;">No activity logs yet</p>
+  <p style="font-size: 13px;">LAN scans, power commands, and device updates will appear here.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function showLogBanner(message, isError = false) {
+    const banner = document.getElementById("logBanner");
+    banner.textContent = message;
+    banner.classList.toggle("error-banner", isError);
+    banner.style.display = "block";
+  }
+
+  function renderLogs(logs) {
+    const tbody = document.getElementById("logsTableBody");
+    const wrap = document.getElementById("logsTableWrap");
+    const empty = document.getElementById("logsEmpty");
+    document.getElementById("logCount").textContent = logs.length;
+
+    if (!logs || logs.length === 0) {
+      tbody.innerHTML = "";
+      wrap.style.display = "none";
+      empty.style.display = "block";
+      return;
+    }
+
+    empty.style.display = "none";
+    wrap.style.display = "block";
+
+    tbody.innerHTML = logs.map(log => {
+      const badgeClass = log.status === "SUCCESS" ? "log-badge-ok" : "log-badge-err";
+      const timeStr = new Date(log.create_time).toLocaleString();
+      return `
+        <tr class="log-row">
+          <td data-label="Time" class="log-time">${escapeHtml(timeStr)}</td>
+          <td data-label="Status"><span class="log-badge ${badgeClass}">${escapeHtml(log.status)}</span></td>
+          <td data-label="Action"><span class="log-action">${escapeHtml(log.action)}</span></td>
+          <td data-label="Target" class="log-target">${escapeHtml(log.target)}</td>
+          <td data-label="Message" class="log-msg">${escapeHtml(log.message)}</td>
+          <td data-label="User" class="log-actor">${escapeHtml(log.actor)}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  async function fetchLogs() {
+    const status = document.getElementById("statusFilter").value;
+    const params = new URLSearchParams({ limit: "150" });
+    if (status) params.append("status", status);
+
+    try {
+      const res = await fetch(`/api/v1/logs?${params.toString()}`);
+      if (res.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
+      if (res.ok) {
+        const data = await res.json();
+        renderLogs(data.logs);
+      }
+    } catch (err) {
+      showLogBanner("Failed to load logs.", true);
+    }
+  }
+
+  async function clearAllLogs() {
+    if (!confirm("Clear all activity logs?")) return;
+    try {
+      const res = await fetch("/api/v1/logs", { method: "DELETE" });
+      if (res.ok) {
+        showLogBanner("Activity logs cleared.");
+        await fetchLogs();
+      } else {
+        showLogBanner("Failed to clear logs.", true);
+      }
+    } catch (err) {
+      showLogBanner("Network error while clearing logs.", true);
+    }
+  }
+
+  fetchLogs();
+  setInterval(fetchLogs, 10000);
+</script>
+{% endblock %}

@@ -1,42 +1,387 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <title>Dashboard</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-</head>
-<body>
-  <header class="navbar">
-    <strong>My FastAPI App</strong>
-    <div>
-      <span style="margin-right: 16px;">Xin chào, <b>{{ username }}</b></span>
-      <button class="btn btn-danger" onclick="logout()">Đăng xuất</button>
-    </div>
-  </header>
+{% extends "base.html" %}
 
-  <main class="container">
-    <h2>Tổng quan</h2>
-    <div class="grid">
-      <div class="stat-card">
-        <h3>Trạng thái API</h3>
-        <p style="color: #16a34a;">Hoạt động</p>
-      </div>
-      <div class="stat-card">
-        <h3>Người dùng hiện tại</h3>
-        <p>{{ username }}</p>
-      </div>
-      <div class="stat-card">
-        <h3>Phiên bản API</h3>
-        <p>v1</p>
-      </div>
-    </div>
-  </main>
+{% block title %}Dashboard — Computer Management{% endblock %}
 
-  <script>
-    async function logout() {
-      await fetch("/api/v1/auth/logout", { method: "POST" });
-      window.location.href = "/login";
+{% block content %}
+<div class="toolbar">
+  <h2>Devices (<span id="deviceCount">0</span>)</h2>
+  <button id="scanBtn" class="btn" onclick="scanLan()">
+    <span id="scanSpinner" class="spinner" style="display: none;"></span>
+    <span id="scanLabel">Scan</span>
+  </button>
+</div>
+
+<div id="statusBanner" class="status-banner"></div>
+
+<div id="tableWrap" class="table-wrap" style="display: none;">
+  <table class="device-table">
+    <thead>
+      <tr>
+        <th style="width: 72px;">Status</th>
+        <th style="width: 220px;">Device</th>
+        <th>Telemetry</th>
+        <th style="width: 140px; text-align: right;">Power</th>
+      </tr>
+    </thead>
+    <tbody id="deviceTableBody"></tbody>
+  </table>
+</div>
+
+<div id="emptyState" class="empty-state" style="display: none;">
+  <p style="font-weight: 600; color: #374151; margin-bottom: 6px;">No ESP32 devices found</p>
+  <p style="font-size: 13px;">Tap <b>Scan</b> to discover ESP32 devices on your local network.</p>
+</div>
+
+<!-- Modal đổi tên -->
+<div id="renameModal" class="modal-backdrop">
+  <form id="renameForm" class="modal-box">
+    <h3>Rename Device</h3>
+    <input type="hidden" id="renameDeviceId" />
+    <div class="form-group">
+      <input type="text" id="renameInput" placeholder="Enter new PC name" maxlength="60" required />
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeRenameModal()">Cancel</button>
+      <button type="submit" id="renameSaveBtn" class="btn btn-sm">Save</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let currentDevices = [];
+  const expandedIds = new Set();
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function showBanner(message, isError = false) {
+    const banner = document.getElementById("statusBanner");
+    banner.textContent = message;
+    banner.classList.toggle("error-banner", isError);
+    banner.style.display = "block";
+  }
+
+  function formatUptime(rawUptime) {
+    if (!rawUptime) return "0s";
+    const totalSeconds = rawUptime > 10000000 ? Math.floor(rawUptime / 1000) : rawUptime;
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const mins = Math.floor((totalSeconds % 3600) / 60);
+    if (days > 0) return `${days}d ${hours}h ${mins}m`;
+    if (hours > 0) return `${hours}h ${mins}m`;
+    return `${mins}m`;
+  }
+
+  function toggleDetail(deviceId) {
+    if (expandedIds.has(deviceId)) {
+      expandedIds.delete(deviceId);
+    } else {
+      expandedIds.add(deviceId);
     }
-  </script>
-</body>
-</html>
+    const mainRow = document.getElementById(`row-main-${deviceId}`);
+    const detailRow = document.getElementById(`row-detail-${deviceId}`);
+    if (mainRow && detailRow) {
+      mainRow.classList.toggle("expanded", expandedIds.has(deviceId));
+      detailRow.classList.toggle("open", expandedIds.has(deviceId));
+    }
+  }
+
+  function renderMetricValue(value, fallback = "Loading...") {
+    if (value !== null && value !== undefined) {
+      return `<b>${escapeHtml(value)}</b>`;
+    }
+    return `<span class="loading-pill">${fallback}</span>`;
+  }
+
+  function renderDevices(devices) {
+    currentDevices = devices || [];
+    const tbody = document.getElementById("deviceTableBody");
+    const tableWrap = document.getElementById("tableWrap");
+    const emptyState = document.getElementById("emptyState");
+    document.getElementById("deviceCount").textContent = currentDevices.length;
+
+    if (currentDevices.length === 0) {
+      tbody.innerHTML = "";
+      tableWrap.style.display = "none";
+      emptyState.style.display = "block";
+      return;
+    }
+
+    emptyState.style.display = "none";
+    tableWrap.style.display = "block";
+
+    tbody.innerHTML = currentDevices.map(d => {
+      const isOn = d.pc_status === "ON";
+      const isOff = d.pc_status === "OFF";
+      const isExpanded = expandedIds.has(d.id);
+      const dotClass = isOn ? "dot-on" : "dot-off";
+      const safeName = escapeHtml(d.name);
+      const safeIp = escapeHtml(d.ip);
+
+      const relay1 = d.relays?.["1"]?.state || "-";
+      const relay2 = d.relays?.["2"]?.state || "-";
+      const m = d.socket_metrics || {};
+
+      const cpuLoadVal = m.cpu_load !== null && m.cpu_load !== undefined ? `${m.cpu_load}%` : null;
+      const memVal = (m.mem_load !== null && m.mem_load !== undefined && m.total_ram)
+        ? `${m.mem_load}/${m.total_ram}`
+        : null;
+      const trafficUp = m.network_traffic?.up ?? null;
+      const trafficDown = m.network_traffic?.down ?? null;
+
+      return `
+        <tr id="row-main-${d.id}" class="device-main-row ${isExpanded ? "expanded" : ""}" onclick="toggleDetail(${d.id})">
+          <td class="cell-avatar">
+            <div class="pc-avatar" title="PC Status: ${escapeHtml(d.pc_status)}">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+              </svg>
+              <span class="status-dot ${dotClass}"></span>
+            </div>
+          </td>
+
+          <td class="cell-info">
+            <div class="pc-name">${safeName}</div>
+            <div class="pc-ip">${safeIp}</div>
+          </td>
+
+          <td class="cell-metrics">
+            <div class="metrics-lines">
+              <div class="metric-line">
+                <span><span class="metric-label">CPU:</span> ${renderMetricValue(cpuLoadVal)}</span>
+                <span class="metric-divider">|</span>
+                <span><span class="metric-label">MEM:</span> ${renderMetricValue(memVal)}</span>
+              </div>
+              <div class="metric-line">
+                <span><span class="metric-label">Traffic:</span> &uarr; ${renderMetricValue(trafficUp)}</span>
+                <span class="metric-divider">|</span>
+                <span>&darr; ${renderMetricValue(trafficDown)}</span>
+              </div>
+            </div>
+          </td>
+
+          <td class="cell-actions" onclick="event.stopPropagation()">
+            <div class="circle-actions">
+              <button
+                class="btn-circle btn-circle-on"
+                title="Power ON via ESP32 Relay (only active when PC is OFF)"
+                ${isOff ? "" : "disabled"}
+                onclick="sendPower(${d.id}, 'power_on', this)"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                  <line x1="12" y1="2" x2="12" y2="12"></line>
+                </svg>
+              </button>
+
+              <button
+                class="btn-circle btn-circle-off"
+                title="Software Shutdown (only active when PC is ON)"
+                ${isOn ? "" : "disabled"}
+                onclick="sendPower(${d.id}, 'software_off', this)"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                </svg>
+              </button>
+
+              <span class="chevron" onclick="toggleDetail(${d.id})" title="Show details">&#9662;</span>
+            </div>
+          </td>
+        </tr>
+
+        <tr id="row-detail-${d.id}" class="device-detail-row ${isExpanded ? "open" : ""}">
+          <td colspan="4">
+            <div class="detail-grid">
+              <div class="detail-box">
+                <div class="detail-box-label">CPU Info</div>
+                <div class="detail-box-value">${renderMetricValue(m.cpu_info)}</div>
+              </div>
+              <div class="detail-box">
+                <div class="detail-box-label">Total RAM</div>
+                <div class="detail-box-value">${renderMetricValue(m.total_ram)}</div>
+              </div>
+              <div class="detail-box">
+                <div class="detail-box-label">ESP32 Uptime</div>
+                <div class="detail-box-value">${formatUptime(d.uptime)}</div>
+              </div>
+              <div class="detail-box">
+                <div class="detail-box-label">PC State &amp; Relays</div>
+                <div class="detail-box-value">${escapeHtml(d.pc_status)} (R1: ${escapeHtml(relay1)} / R2: ${escapeHtml(relay2)})</div>
+              </div>
+            </div>
+
+            <div class="detail-footer">
+              <div class="detail-meta">
+                WiFi: <b>${d.wifi_connected ? "Connected" : "Disconnected"}</b> &middot;
+                Last seen: <b>${d.last_seen ? new Date(d.last_seen).toLocaleString() : "-"}</b>
+              </div>
+              <div class="detail-actions">
+                <button
+                  class="btn btn-danger btn-sm"
+                  ${isOn ? "" : "disabled"}
+                  onclick="sendPower(${d.id}, 'force_off', this)"
+                >Force Off</button>
+                <button class="btn btn-outline btn-sm" onclick="openRenameModal(${d.id})">Rename</button>
+                <button class="btn btn-outline btn-sm" style="color: #dc2626;" onclick="deleteDevice(${d.id})">Delete</button>
+              </div>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  async function fetchDevices() {
+    try {
+      const res = await fetch("/api/v1/devices");
+      if (res.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
+      if (res.ok) {
+        const data = await res.json();
+        renderDevices(data.devices);
+      }
+    } catch (err) {
+      console.error("Failed to fetch devices:", err);
+    }
+  }
+
+  async function sendPower(deviceId, action, btnEl) {
+    const device = currentDevices.find(d => d.id === deviceId);
+    const name = device ? device.name : `#${deviceId}`;
+    const confirmMessages = {
+      power_on: `Power ON "${name}" via ESP32 relay?`,
+      software_off: `Send software shutdown command to "${name}"?`,
+      force_off: `Force shutdown "${name}" (hold ESP32 relay)? Unsaved work may be lost.`
+    };
+    if (!confirm(confirmMessages[action])) return;
+
+    btnEl.disabled = true;
+    try {
+      const res = await fetch(`/api/v1/devices/${deviceId}/power`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showBanner(`Sent "${action}" command to ${name} (${data.ip}).`);
+        setTimeout(fetchDevices, 1200);
+      } else {
+        showBanner(data.detail || "Power command failed.", true);
+      }
+    } catch (err) {
+      showBanner("Network error while sending power command.", true);
+    } finally {
+      await fetchDevices();
+    }
+  }
+
+  function openRenameModal(deviceId) {
+    const device = currentDevices.find(d => d.id === deviceId);
+    if (!device) return;
+    document.getElementById("renameDeviceId").value = device.id;
+    document.getElementById("renameInput").value = device.name;
+    document.getElementById("renameModal").classList.add("open");
+    document.getElementById("renameInput").focus();
+  }
+
+  function closeRenameModal() {
+    document.getElementById("renameModal").classList.remove("open");
+  }
+
+  document.getElementById("renameForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = document.getElementById("renameDeviceId").value;
+    const name = document.getElementById("renameInput").value.trim();
+    const saveBtn = document.getElementById("renameSaveBtn");
+    if (!name) return;
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving...";
+
+    try {
+      const res = await fetch(`/api/v1/devices/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        closeRenameModal();
+        showBanner(`Device renamed to "${data.name}".`);
+        await fetchDevices();
+      } else {
+        showBanner(data.detail || "Rename failed.", true);
+      }
+    } catch (err) {
+      showBanner("Network error while renaming device.", true);
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Save";
+    }
+  });
+
+  async function deleteDevice(deviceId) {
+    const device = currentDevices.find(d => d.id === deviceId);
+    const name = device ? device.name : `#${deviceId}`;
+    if (!confirm(`Delete "${name}" (${device?.ip || ""})?`)) return;
+
+    try {
+      const res = await fetch(`/api/v1/devices/${deviceId}`, { method: "DELETE" });
+      if (res.ok) {
+        expandedIds.delete(deviceId);
+        showBanner(`Deleted device "${name}".`);
+        await fetchDevices();
+      } else {
+        const data = await res.json();
+        showBanner(data.detail || "Delete failed.", true);
+      }
+    } catch (err) {
+      showBanner("Network error while deleting device.", true);
+    }
+  }
+
+  async function scanLan() {
+    const btn = document.getElementById("scanBtn");
+    const spinner = document.getElementById("scanSpinner");
+    const label = document.getElementById("scanLabel");
+
+    btn.disabled = true;
+    spinner.style.display = "inline-block";
+    label.textContent = "Scanning...";
+
+    try {
+      const res = await fetch("/api/v1/devices/scan", { method: "POST" });
+      const data = await res.json();
+      if (res.ok) {
+        showBanner(`Scanned ${data.subnet}: found ${data.found_count} device(s), added ${data.new_added} new.`);
+        await fetchDevices();
+      } else {
+        showBanner(data.detail || "LAN scan failed.", true);
+      }
+    } catch (err) {
+      showBanner("Network error while scanning LAN.", true);
+    } finally {
+      btn.disabled = false;
+      spinner.style.display = "none";
+      label.textContent = "Scan";
+    }
+  }
+
+  fetchDevices();
+  setInterval(fetchDevices, 5000);
+</script>
+{% endblock %}
