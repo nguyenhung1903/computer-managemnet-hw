@@ -19,6 +19,10 @@ envParams = {
         "PATH": os.getenv("DB_PATH"),
     },
     
+    "SUBNET": {
+        "PC_MANAGEMENT": os.getenv("PC_MANAGEMENT_SUBNET_CIDR", None),
+    },
+    
     "TIMEZONE": "Asia/Ho_Chi_Minh",
 }
 

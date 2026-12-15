@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from core.database import get_connection
-from configs import espParams
+from configs import espParams, envParams
 
 def get_local_subnet() -> ipaddress.IPv4Network:
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -39,7 +39,12 @@ def probe_esp32(ip: str) -> Optional[Dict[str, Any]]:
 
 
 def scan_lan_and_save() -> Dict[str, Any]:
-    subnet = get_local_subnet()
+    # subnet = get_local_subnet()
+    if envParams.SUBNET.PC_MANAGEMENT != None:
+        subnet = ipaddress.IPv4Network(envParams.SUBNET.PC_MANAGEMENT, strict=False)
+    else:
+        subnet = get_local_subnet()
+        
     hosts = [str(ip) for ip in subnet.hosts()]
     found_devices: List[Dict[str, Any]] = []
 
