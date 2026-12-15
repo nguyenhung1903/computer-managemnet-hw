@@ -56,8 +56,8 @@ temp/
 .cache/
 
 #db
-database/*.db
-database/*.db-shm
-database/*.db-wal
+databases/*.db
+databases/*.db-shm
+databases/*.db-wal
 note.md
 !database/conn.py

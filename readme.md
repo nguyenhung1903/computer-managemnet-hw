@@ -1,3 +1,4 @@
+```bash
 .
 ├── app.py                        # Entry point (FastAPI, mount static, gắn api_v1 & web)
 ├── scan.py                       # Script/logic scan hiện có của bạn
@@ -38,3 +39,4 @@
 ├── flake.lock
 ├── requirements.txt
 └── readme.md
+```

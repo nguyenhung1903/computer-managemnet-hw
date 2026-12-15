@@ -2,7 +2,10 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from routers.api.v1.router import router
 from routers.web import web_router
+from core.database import init_db
 from configs import envParams
+
+init_db()
 
 app = FastAPI(title="test", version="1.0.0")
 

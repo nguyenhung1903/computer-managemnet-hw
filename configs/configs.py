@@ -15,6 +15,10 @@ envParams = {
         "ACCESS_TOKEN_EXPIRE_MINUTES": int(os.getenv("APP_ACCESS_TOKEN_EXPIRE_MINUTES", 60)),
     },
     
+    "DATABASE": {
+        "PATH": os.getenv("DB_PATH"),
+    },
+    
     "TIMEZONE": "Asia/Ho_Chi_Minh",
 }
 
