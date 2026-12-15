@@ -80,5 +80,3 @@ Open `http://localhost:8000` in your browser (API docs at `http://localhost:8000
 | `DELETE` | `/logs` | Clear all logs |
 
 ```
-
-```
