@@ -78,5 +78,3 @@ Open `http://localhost:8000` in your browser (API docs at `http://localhost:8000
 | `DELETE` | `/devices/{id}` | Delete a device |
 | `GET` | `/logs` | View activity logs |
 | `DELETE` | `/logs` | Clear all logs |
-
-```
