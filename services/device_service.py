@@ -6,13 +6,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from core.database import get_connection
-
-ESP32_STATUS_PATH = "/api/v1/status"
-ESP32_POWER_PATH = "/api/v1/relay/1/trigger"
-ESP32_FORCE_OFF_PATH = "/api/v1/relay/1/hold"
-ESP32_CONTROL_METHOD = "POST"
-PROBE_TIMEOUT = 0.8
-
+from configs import espParams
 
 def get_local_subnet() -> ipaddress.IPv4Network:
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -27,10 +21,10 @@ def get_local_subnet() -> ipaddress.IPv4Network:
 
 
 def probe_esp32(ip: str) -> Optional[Dict[str, Any]]:
-    url = f"http://{ip}{ESP32_STATUS_PATH}"
+    url = f"http://{ip}{espParams.STATUS_PATH}"
     try:
         req = urllib.request.Request(url, headers={"Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=PROBE_TIMEOUT) as resp:
+        with urllib.request.urlopen(req, timeout=espParams.PROBE_TIMEOUT) as resp:
             if resp.status != 200:
                 return None
             payload = json.loads(resp.read().decode("utf-8"))
@@ -190,21 +184,26 @@ def delete_device(device_id: int) -> bool:
         return cursor.rowcount > 0
 
 
-def control_device_power(device_id: int, action: str = "power") -> Dict[str, Any]:
+def control_device_power(device_id: int, duration: int = 500) -> Dict[str, Any]:
     device = get_device_by_id(device_id)
     if not device:
         return {"ok": False, "status_code": 404, "detail": "Device not found"}
 
-    path = ESP32_FORCE_OFF_PATH if action == "force_off" else ESP32_POWER_PATH
-    url = f"http://{device['ip']}{path}"
+    url = f"http://{device['ip']}{espParams.POWER.PATH}"
+    payload = json.dumps({"duration": duration}).encode("utf-8")
+    timeout = max(espParams.CONTROL_TIMEOUT, (duration / 1000.0) + 4.0)
 
     try:
         req = urllib.request.Request(
             url,
-            method=ESP32_CONTROL_METHOD,
-            headers={"Accept": "application/json"},
+            data=payload,
+            method=espParams.POWER.METHOD,
+            headers={
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
         )
-        with urllib.request.urlopen(req, timeout=CONTROL_TIMEOUT) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             raw = resp.read().decode("utf-8", errors="ignore")
             try:
                 body = json.loads(raw) if raw else {}
@@ -212,7 +211,20 @@ def control_device_power(device_id: int, action: str = "power") -> Dict[str, Any
                 body = {"raw": raw}
 
             if 200 <= resp.status < 300:
-                return {"ok": True, "ip": device["ip"], "action": action, "esp32_response": body}
-            return {"ok": False, "status_code": 502, "detail": f"ESP32 returned HTTP {resp.status}"}
+                return {
+                    "ok": True,
+                    "ip": device["ip"],
+                    "duration": duration,
+                    "esp32_response": body,
+                }
+            return {
+                "ok": False,
+                "status_code": 502,
+                "detail": f"ESP32 returned HTTP {resp.status}",
+            }
     except Exception as exc:
-        return {"ok": False, "status_code": 502, "detail": f"Failed to reach ESP32 ({device['ip']}): {exc}"}
+        return {
+            "ok": False,
+            "status_code": 502,
+            "detail": f"Failed to reach ESP32 ({device['ip']}): {exc}",
+        }

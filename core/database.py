@@ -31,4 +31,17 @@ def init_db() -> None:
                 update_time TEXT NOT NULL
             )
         """)
+        
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                actor TEXT NOT NULL,
+                action TEXT NOT NULL,
+                target TEXT NOT NULL,
+                status TEXT NOT NULL,
+                message TEXT NOT NULL,
+                create_time TEXT NOT NULL
+            )
+        """)
+        
         conn.commit()

@@ -35,5 +35,32 @@ async def dashboard_page(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
+        context={"username": user, "active_page": "dashboard"},
+    )
+
+    
+@web_router.get("/dashboard", response_class=HTMLResponse)
+async def dashboard_page(request: Request):
+    if not has_any_user():
+        return RedirectResponse("/register")
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse("/login")
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard.html",
         context={"username": user},
+    )
+    
+@web_router.get("/dashboard/logs", response_class=HTMLResponse)
+async def logs_page(request: Request):
+    if not has_any_user():
+        return RedirectResponse("/register")
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse("/login")
+    return templates.TemplateResponse(
+        request=request,
+        name="logs.html",
+        context={"username": user, "active_page": "logs"},
     )

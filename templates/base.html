@@ -21,7 +21,7 @@
 
         <nav class="nav-links" aria-label="Main navigation">
           <a href="/dashboard" class="nav-link {{ 'active' if active_page == 'dashboard' else '' }}">Dashboard</a>
-          <a href="/logs" class="nav-link {{ 'active' if active_page == 'logs' else '' }}">Logs</a>
+          <a href="/dashboard/logs" class="nav-link {{ 'active' if active_page == 'logs' else '' }}">Logs</a>
         </nav>
       </div>
 
@@ -49,7 +49,7 @@
     <!-- Menu xổ xuống cho màn hình điện thoại -->
     <div id="mobileMenu" class="mobile-menu">
       <a href="/dashboard" class="mobile-nav-link {{ 'active' if active_page == 'dashboard' else '' }}">Dashboard</a>
-      <a href="/logs" class="mobile-nav-link {{ 'active' if active_page == 'logs' else '' }}">Logs</a>
+      <a href="/dashboard/logs" class="mobile-nav-link {{ 'active' if active_page == 'logs' else '' }}">Logs</a>
       <div class="mobile-user-row">
         <span>Signed in as <b>{{ username }}</b></span>
         <button class="btn btn-outline btn-sm" onclick="logout()">Logout</button>

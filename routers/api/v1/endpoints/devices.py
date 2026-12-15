@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from core.security import require_user
@@ -6,9 +6,11 @@ from services.device_service import (
     control_device_power,
     delete_device,
     get_all_devices_live,
+    get_device_by_id,
     rename_device,
     scan_lan_and_save,
 )
+from services.log_service import add_log
 
 router = APIRouter()
 
@@ -19,6 +21,7 @@ class RenameDeviceRequest(BaseModel):
 
 class PowerControlRequest(BaseModel):
     action: Literal["power_on", "software_off", "force_off"] = "power_on"
+    duration: Optional[int] = Field(default=None, ge=100, le=15000)
 
 
 @router.get("")
@@ -27,30 +30,46 @@ async def list_devices(_: str = Depends(require_user)):
 
 
 @router.post("/scan")
-async def scan_devices(_: str = Depends(require_user)):
-    return scan_lan_and_save()
+async def scan_devices(username: str = Depends(require_user)):
+    result = scan_lan_and_save()
+    add_log(
+        actor=username,
+        action="SCAN_LAN",
+        target=result["subnet"],
+        status="SUCCESS",
+        message=f"Found {result['found_count']} ESP32(s), added {result['new_added']} new",
+    )
+    return result
 
 
 @router.post("/{device_id}/power")
 async def power_device(
     device_id: int,
     data: PowerControlRequest,
-    _: str = Depends(require_user),
+    username: str = Depends(require_user),
 ):
+    device = get_device_by_id(device_id)
+    target = f"{device['name']} ({device['ip']})" if device else f"Device #{device_id}"
+
     if data.action == "software_off":
-        # Tạm chờ dịch vụ Socket kết nối tới agent trên PC
+        add_log(username, "SOFTWARE_OFF", target, "FAILED", "Socket service not connected yet")
         raise HTTPException(
             status_code=503,
             detail="Socket service is not connected yet. Software shutdown is unavailable.",
         )
 
-    relay_action = "force_off" if data.action == "force_off" else "power"
-    result = control_device_power(device_id, relay_action)
+    duration = data.duration if data.duration is not None else (5000 if data.action == "force_off" else 500)
+    result = control_device_power(device_id, duration=duration)
+    action_name = data.action.upper()
+
     if not result.get("ok"):
+        add_log(username, action_name, target, "FAILED", result.get("detail", "Power command failed"))
         raise HTTPException(
             status_code=result.get("status_code", 502),
             detail=result.get("detail", "Power command failed"),
         )
+
+    add_log(username, action_name, target, "SUCCESS", f"Triggered Relay 1 ({duration}ms)")
     return result
 
 
@@ -58,18 +77,24 @@ async def power_device(
 async def update_device_name(
     device_id: int,
     data: RenameDeviceRequest,
-    _: str = Depends(require_user),
+    username: str = Depends(require_user),
 ):
     new_name = data.name.strip()
     if not new_name:
         raise HTTPException(status_code=422, detail="Device name cannot be empty")
-    if not rename_device(device_id, new_name):
+    device = get_device_by_id(device_id)
+    if not device or not rename_device(device_id, new_name):
         raise HTTPException(status_code=404, detail="Device not found")
+
+    add_log(username, "RENAME", device["ip"], "SUCCESS", f"Renamed '{device['name']}' to '{new_name}'")
     return {"id": device_id, "name": new_name}
 
 
 @router.delete("/{device_id}")
-async def remove_device(device_id: int, _: str = Depends(require_user)):
-    if not delete_device(device_id):
+async def remove_device(device_id: int, username: str = Depends(require_user)):
+    device = get_device_by_id(device_id)
+    if not device or not delete_device(device_id):
         raise HTTPException(status_code=404, detail="Device not found")
+
+    add_log(username, "DELETE", f"{device['name']} ({device['ip']})", "SUCCESS", "Removed device from database")
     return {"message": "Device deleted"}

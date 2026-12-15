@@ -3,11 +3,11 @@ from fastapi.staticfiles import StaticFiles
 from routers.api.v1.router import router
 from routers.web import web_router
 from core.database import init_db
-from configs import envParams
+from configs import envParams, verParams
 
 init_db()
 
-app = FastAPI(title="test", version="1.0.0")
+app = FastAPI(title=verParams.TITLE, version=verParams.VERSION)
 
 app.mount("/static", StaticFiles(directory=envParams.APP.STATIC_DIR), name="static")
 app.include_router(router, prefix="/api/v1")
