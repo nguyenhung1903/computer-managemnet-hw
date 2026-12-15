@@ -184,20 +184,21 @@ def delete_device(device_id: int) -> bool:
         return cursor.rowcount > 0
 
 
-def control_device_power(device_id: int, duration: int = 500) -> Dict[str, Any]:
+def control_device_power(device_id: int, action: str = "power") -> Dict[str, Any]:
     device = get_device_by_id(device_id)
     if not device:
         return {"ok": False, "status_code": 404, "detail": "Device not found"}
 
-    url = f"http://{device['ip']}{espParams.POWER.PATH}"
-    payload = json.dumps({"duration": duration}).encode("utf-8")
-    timeout = max(espParams.CONTROL_TIMEOUT, (duration / 1000.0) + 4.0)
+    setting_action = espParams.FORCE_OFF if action == "force_off" else espParams.POWER
+    url = f"http://{device['ip']}{setting_action.PATH}"
+    timeout = max(espParams.CONTROL_TIMEOUT, (setting_action.DURATION / 1000.0) + 3.0)
 
     try:
+        payload = json.dumps({"duration": setting_action.DURATION}).encode("utf-8")
         req = urllib.request.Request(
             url,
             data=payload,
-            method=espParams.POWER.METHOD,
+            method=setting_action.METHOD,
             headers={
                 "Content-Type": "application/json",
                 "Accept": "application/json",
@@ -211,20 +212,7 @@ def control_device_power(device_id: int, duration: int = 500) -> Dict[str, Any]:
                 body = {"raw": raw}
 
             if 200 <= resp.status < 300:
-                return {
-                    "ok": True,
-                    "ip": device["ip"],
-                    "duration": duration,
-                    "esp32_response": body,
-                }
-            return {
-                "ok": False,
-                "status_code": 502,
-                "detail": f"ESP32 returned HTTP {resp.status}",
-            }
+                return {"ok": True, "ip": device["ip"], "action": action, "esp32_response": body}
+            return {"ok": False, "status_code": 502, "detail": f"ESP32 returned HTTP {resp.status}"}
     except Exception as exc:
-        return {
-            "ok": False,
-            "status_code": 502,
-            "detail": f"Failed to reach ESP32 ({device['ip']}): {exc}",
-        }
+        return {"ok": False, "status_code": 502, "detail": f"Failed to reach ESP32 ({device['ip']}): {exc}"}

@@ -50,8 +50,6 @@
 
 {% block scripts %}
 <script>
-
-  
   let currentDevices = [];
   const expandedIds = new Set();
 
@@ -104,11 +102,6 @@
   }
 
   function renderDevices(devices) {
-    const relay1State = d.relays?.["1"]?.state || "-";
-    const relay1Held = Boolean(d.relays?.["1"]?.held);
-    const relay1Busy = relay1Held || (relay1State !== "-" && relay1State !== "IDLE");
-    const relay2 = d.relays?.["2"]?.state || "-";
-
     currentDevices = devices || [];
     const tbody = document.getElementById("deviceTableBody");
     const tableWrap = document.getElementById("tableWrap");
@@ -182,7 +175,7 @@
               <button
                 class="btn-circle btn-circle-on"
                 title="Power ON via ESP32 Relay (only active when PC is OFF)"
-                ${isOff && !relay1Busy ? "" : "disabled"}
+                ${isOff ? "" : "disabled"}
                 onclick="sendPower(${d.id}, 'power_on', this)"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -236,8 +229,8 @@
               <div class="detail-actions">
                 <button
                   class="btn btn-danger btn-sm"
-                  ${isOn && !relay1Busy ? "" : "disabled"}
-                  onclick="sendPower(${d.id}, 'force_off', 5000, this)"
+                  ${isOn ? "" : "disabled"}
+                  onclick="sendPower(${d.id}, 'force_off', this)"
                 >Force Off</button>
                 <button class="btn btn-outline btn-sm" onclick="openRenameModal(${d.id})">Rename</button>
                 <button class="btn btn-outline btn-sm" style="color: #dc2626;" onclick="deleteDevice(${d.id})">Delete</button>
@@ -265,30 +258,27 @@
     }
   }
 
-  async function sendPower(deviceId, action, duration, btnEl) {
+  async function sendPower(deviceId, action, btnEl) {
     const device = currentDevices.find(d => d.id === deviceId);
     const name = device ? device.name : `#${deviceId}`;
     const confirmMessages = {
-      power_on: `Power ON "${name}" (press Relay 1 for ${duration}ms)?`,
+      power_on: `Power ON "${name}" via ESP32 relay?`,
       software_off: `Send software shutdown command to "${name}"?`,
-      force_off: `Force shutdown "${name}" (hold Relay 1 for ${duration}ms)? Unsaved work may be lost.`
+      force_off: `Force shutdown "${name}" (hold ESP32 relay)? Unsaved work may be lost.`
     };
     if (!confirm(confirmMessages[action])) return;
 
     btnEl.disabled = true;
-    const payload = { action };
-    if (duration !== null) payload.duration = duration;
-
     try {
       const res = await fetch(`/api/v1/devices/${deviceId}/power`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ action })
       });
       const data = await res.json();
       if (res.ok) {
-        showBanner(`Sent "${action}" (${data.duration}ms) to ${name} (${data.ip}).`);
-        setTimeout(fetchDevices, 1000);
+        showBanner(`Sent "${action}" command to ${name} (${data.ip}).`);
+        setTimeout(fetchDevices, 1200);
       } else {
         showBanner(data.detail || "Power command failed.", true);
       }
@@ -297,7 +287,7 @@
     } finally {
       await fetchDevices();
     }
-}
+  }
 
   function openRenameModal(deviceId) {
     const device = currentDevices.find(d => d.id === deviceId);

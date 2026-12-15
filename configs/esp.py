@@ -6,11 +6,12 @@ espParams = {
     "POWER": {
         "PATH": "/api/v1/relays/1/press",
         "METHOD": "POST",
+        "DURATION": 500,
     },
     "FORCE_OFF": {
         "PATH": "/api/v1/relays/1/press",
         "METHOD": "POST",
-        "TIME": 5000,
+        "DURATION": 5000,
     },
     "PROBE_TIMEOUT": 0.8,
     "CONTROL_TIMEOUT": 4.0,

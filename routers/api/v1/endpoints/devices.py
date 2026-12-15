@@ -41,7 +41,6 @@ async def scan_devices(username: str = Depends(require_user)):
     )
     return result
 
-
 @router.post("/{device_id}/power")
 async def power_device(
     device_id: int,
@@ -58,8 +57,8 @@ async def power_device(
             detail="Socket service is not connected yet. Software shutdown is unavailable.",
         )
 
-    duration = data.duration if data.duration is not None else (5000 if data.action == "force_off" else 500)
-    result = control_device_power(device_id, duration=duration)
+    relay_action = "force_off" if data.action == "force_off" else "power"
+    result = control_device_power(device_id, relay_action)
     action_name = data.action.upper()
 
     if not result.get("ok"):
@@ -69,7 +68,7 @@ async def power_device(
             detail=result.get("detail", "Power command failed"),
         )
 
-    add_log(username, action_name, target, "SUCCESS", f"Triggered Relay 1 ({duration}ms)")
+    add_log(username, action_name, target, "SUCCESS", f"Sent {data.action} command to ESP32")
     return result
 
 
