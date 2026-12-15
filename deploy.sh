@@ -14,7 +14,7 @@ docker rm -f "$CONTAINER" 2>/dev/null || true
 echo "Starting new container..."
 docker run -d \
     --name "$CONTAINER" \
-    -p 8000:8000 \
+    -p 9000:8000 \
     --restart unless-stopped \
     -v "$(pwd)/databases:/app/databases" \
     --env-file .env \
