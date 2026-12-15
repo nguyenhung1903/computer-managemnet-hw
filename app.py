@@ -19,5 +19,6 @@ if __name__ == "__main__":
         "app:app",
         host=envParams.APP.HOST, 
         port=envParams.APP.PORT,
+        proxy_headers=True,
         reload=True
     )

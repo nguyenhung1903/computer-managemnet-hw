@@ -8,6 +8,9 @@ envParams = {
     "APP":{
         "HOST": os.getenv("APP_HOST"),
         "PORT": int(os.getenv("APP_PORT")),
+        "DEBUG": bool(os.getenv("APP_DEBUG", False)),
+        
+        
         "STATIC_DIR": os.getenv("APP_STATIC_DIR"),
         
         "SECRET_KEY": os.getenv("APP_SECRET_KEY"),
