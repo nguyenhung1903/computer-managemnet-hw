@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Logs — Computer Management{% endblock %}
+{% block title %}Logs — {{ ver.TITLE if ver is defined and ver.TITLE else "Computer Management" }}{% endblock %}
 
 {% block content %}
 <div class="toolbar">
