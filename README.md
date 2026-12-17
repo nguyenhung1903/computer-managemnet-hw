@@ -74,6 +74,7 @@ Open `http://localhost:8000` in your browser (API docs at `http://localhost:8000
 | `GET` | `/devices` | List saved devices with live status |
 | `POST` | `/devices/scan` | Scan LAN and save new ESP32 devices |
 | `POST` | `/devices/{id}/power` | Trigger `power_on`, `software_off`, or `force_off` |
+| `PUT` | `/devices/{id}/fan` | Trigger `ON` or `OFF`|
 | `PATCH` | `/devices/{id}` | Rename a device |
 | `DELETE` | `/devices/{id}` | Delete a device |
 | `GET` | `/logs` | View activity logs |
