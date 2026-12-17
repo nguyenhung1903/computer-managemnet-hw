@@ -54,7 +54,7 @@ Open `http://localhost:8000` in your browser (API docs at `http://localhost:8000
 
 1. On first launch, `app.db` is created automatically.
 2. Open `http://localhost:8000` to create the admin account:
-* **Username**: 6+ characters, letters and numbers only.
+* **Username**: 3+ characters, letters and numbers only.
 * **Password**: 8+ characters, at least 1 special character.
 
 
@@ -63,6 +63,7 @@ Open `http://localhost:8000` in your browser (API docs at `http://localhost:8000
 
 * **`GET /status`**: Returns PC state (`ON` / `OFF`), relay states, and device uptime.
 * **`POST /relays/1/press`**: Triggers Relay 1 with JSON body `{"duration": 500}` (or `5000` for force shutdown).
+* **`PUT /relays/2`**: Triggers Relay 2 with JSON body `{"state": True / False}` for turn on / turn off FAN.
 
 ## API Endpoints (`/api/v1`)
 
