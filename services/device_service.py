@@ -249,7 +249,6 @@ def control_device_fan(device_id: int, state: str) -> Dict[str, Any]:
         
         with urllib.request.urlopen(req, timeout=espParams.CONTROL_TIMEOUT) as resp:
             raw = resp.read().decode("utf-8", errors="ignore")
-            print(raw)
             try:
                 body = json.loads(raw) if raw else {}
             except json.JSONDecodeError:
