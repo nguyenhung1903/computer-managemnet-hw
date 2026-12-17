@@ -303,3 +303,88 @@ body { background: #f3f4f6; color: #111827; min-height: 100vh; }
   .circle-actions { gap: 6px; }
   .btn-circle { width: 36px; height: 36px; }
 }
+
+/* 404 Error Page */
+.error-card {
+  max-width: 420px;
+  text-align: center;
+}
+
+.error-icon {
+  margin: 12px auto 6px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #f3f4f6;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.error-code {
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -1px;
+  color: #111827;
+  margin-top: 6px;
+}
+
+.error-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 6px 0 8px;
+}
+
+.error-desc {
+  font-size: 14px;
+  color: #6b7280;
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
+
+.error-path {
+  display: inline-block;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  color: #374151;
+  font-family: monospace;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 20px;
+}
+
+.error-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.error-btn {
+  flex: 1;
+  min-height: 42px;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .error-code {
+    font-size: 44px;
+  }
+
+  .error-actions {
+    flex-direction: column-reverse;
+  }
+
+  .error-btn {
+    width: 100%;
+    min-height: 44px;
+  }
+}

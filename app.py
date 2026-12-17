@@ -1,8 +1,9 @@
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from routers.api.v1.router import router
-from routers.web import web_router
+from routers.web import web_router, http_exception_handler
 from core.database import init_db
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from configs import envParams, verParams
 
 init_db()
@@ -17,6 +18,7 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory=envParams.APP.STATIC_DIR), name="static")
 app.include_router(router, prefix="/api/v1")
 app.include_router(web_router)
+app.add_exception_handler(StarletteHTTPException, http_exception_handler)
 
 if __name__ == "__main__":
     import uvicorn

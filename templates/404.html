@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 Not Found — {{ ver.TITLE }}</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=20261217">
+</head>
+<body>
+  <div class="center-box">
+    <div class="auth-card error-card">
+      <div class="auth-brand">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+        </svg>
+        <span>{{ ver.TITLE }}</span>
+        <span class="auth-version">v{{ ver.VERSION }}</span>
+      </div>
+
+      <div class="error-icon" aria-hidden="true">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+          <line x1="9.5" y1="7.5" x2="14.5" y2="12.5"></line>
+          <line x1="14.5" y1="7.5" x2="9.5" y2="12.5"></line>
+        </svg>
+      </div>
+
+      <div class="error-code">404</div>
+      <h1 class="error-title">Page Not Found</h1>
+      <p class="error-desc">The page you are looking for doesn't exist or has been moved.</p>
+
+      {% if path %}
+      <div class="error-path" title="{{ path }}">{{ path }}</div>
+      {% endif %}
+
+      <div class="error-actions">
+        <button
+          type="button"
+          class="btn btn-outline error-btn"
+          onclick="window.history.length > 1 ? window.history.back() : (window.location.href = '/')"
+        >Go Back</button>
+        <a href="{{ '/dashboard' if username else '/' }}" class="btn error-btn">
+          {{ 'Back to Dashboard' if username else 'Back to Home' }}
+        </a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

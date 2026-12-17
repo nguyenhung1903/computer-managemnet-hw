@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Computer Management{% endblock %}</title>
+  {% if ver is defined and ver.DESCRIPTION %}
+  <meta name="description" content="{{ ver.DESCRIPTION }}">
+  {% endif %}
+  <title>{% block title %}{{ ver.TITLE if ver is defined and ver.TITLE else "Computer Management" }}{% endblock %}</title>
   <link rel="stylesheet" href="/static/css/style.css?v=20261217">
 </head>
 <body>
@@ -16,7 +19,10 @@
             <line x1="8" y1="21" x2="16" y2="21"></line>
             <line x1="12" y1="17" x2="12" y2="21"></line>
           </svg>
-          <span>Computer Management</span>
+          <span>{{ ver.TITLE if ver is defined and ver.TITLE else "Computer Management" }}</span>
+          {% if ver is defined and ver.VERSION %}
+          <span style="font-size: 11px; font-weight: 500; color: #6b7280; background: #f3f4f6; padding: 2px 6px; border-radius: 4px;">v{{ ver.VERSION }}</span>
+          {% endif %}
         </a>
 
         <nav class="nav-links" aria-label="Main navigation">

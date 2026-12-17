@@ -1,1 +1,1 @@
-from .router import web_router
+from .router import web_router, http_exception_handler
