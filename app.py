@@ -6,8 +6,13 @@ from core.database import init_db
 from configs import envParams, verParams
 
 init_db()
-
-app = FastAPI(title=verParams.TITLE, version=verParams.VERSION)
+app = FastAPI(
+    title=verParams.TITLE, 
+    version=verParams.VERSION,
+    docs_url=None if envParams.ENV == "production" else "/docs",
+    redoc_url=None if envParams.ENV == "production" else "/redoc",
+    openapi_url=None if envParams.ENV == "production" else "/openapi.json",
+)
 
 app.mount("/static", StaticFiles(directory=envParams.APP.STATIC_DIR), name="static")
 app.include_router(router, prefix="/api/v1")
