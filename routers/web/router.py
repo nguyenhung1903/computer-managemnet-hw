@@ -88,3 +88,9 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         content={"detail": exc.detail},
         headers=getattr(exc, "headers", None),
     )
+    
+    
+### LOAD
+@web_router.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return RedirectResponse("/static/favicon.png?v=20261217", status_code=302)
