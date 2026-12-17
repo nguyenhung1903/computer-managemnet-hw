@@ -4,6 +4,7 @@ from fastapi.templating import Jinja2Templates
 from core.security import get_current_user
 from services.auth_service import has_any_user
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.responses import JSONResponse
 from configs import verParams
 
 web_router = APIRouter()
