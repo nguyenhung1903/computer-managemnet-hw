@@ -9,6 +9,7 @@ from services.device_service import (
     get_device_by_id,
     rename_device,
     scan_lan_and_save,
+    control_device_fan,
 )
 from services.log_service import add_log
 
@@ -22,6 +23,9 @@ class RenameDeviceRequest(BaseModel):
 class PowerControlRequest(BaseModel):
     action: Literal["power_on", "software_off", "force_off"] = "power_on"
     duration: Optional[int] = Field(default=None, ge=100, le=15000)
+
+class FanControlRequest(BaseModel):
+    state: Literal["ON", "OFF"]
 
 
 @router.get("")
@@ -69,6 +73,27 @@ async def power_device(
         )
 
     add_log(username, action_name, target, "SUCCESS", f"Sent {data.action} command to ESP32")
+    return result
+
+@router.put("/{device_id}/fan")
+async def control_fan(
+    device_id: int,
+    data: FanControlRequest,
+    username: str = Depends(require_user),
+):
+    device = get_device_by_id(device_id)
+    target = f"{device['name']} ({device['ip']})" if device else f"Device #{device_id}"
+    action_name = f"FAN_{data.state}"
+
+    result = control_device_fan(device_id, data.state)
+    if not result.get("ok"):
+        add_log(username, action_name, target, "FAILED", result.get("detail", "Fan control failed"))
+        raise HTTPException(
+            status_code=result.get("status_code", 502),
+            detail=result.get("detail", "Fan control failed"),
+        )
+
+    add_log(username, action_name, target, "SUCCESS", f"Set Relay 2 fan to {data.state}")
     return result
 
 

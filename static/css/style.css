@@ -114,10 +114,18 @@ body { background: #f3f4f6; color: #111827; min-height: 100vh; }
 .btn-circle:disabled { opacity: 0.3; cursor: not-allowed; }
 .btn-circle-on { background: #bbf7d0; border-color: #22c55e; color: #15803d; }
 .btn-circle-on:hover:not(:disabled) { background: #86efac; }
-.btn-circle-off { background: #fecaca; border-color: #ef4444; color: #b91c1c; }
-.btn-circle-off:hover:not(:disabled) { background: #fca5a5; }
+.btn-circle-off {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #b45309;
+}
+.btn-circle-off:hover:not(:disabled) {
+  background: #fde68a;
+}
+
 .chevron { color: #9ca3af; font-size: 13px; margin-left: 2px; transition: transform 0.2s ease; display: inline-block; padding: 4px; }
 .device-main-row.expanded .chevron { transform: rotate(180deg); color: #374151; }
+
 
 /* Expanded Detail Row */
 .device-detail-row { display: none; }
@@ -247,4 +255,51 @@ body { background: #f3f4f6; color: #111827; min-height: 100vh; }
     text-align: left;
     flex-shrink: 0;
   }
+}
+
+/* Fan (Relay 2) Button & Badge */
+.btn-circle-fan {
+  background: #f3f4f6;
+  border-color: #d1d5db;
+  color: #4b5563;
+}
+.btn-circle-fan:hover:not(:disabled) {
+  background: #e5e7eb;
+}
+.btn-circle-fan.active {
+  background: #cffafe;
+  border-color: #06b6d4;
+  color: #0e7490;
+}
+.btn-circle-fan.active:hover:not(:disabled) {
+  background: #a5f3fc;
+}
+.btn-circle-fan.active svg {
+  animation: spin 1.6s linear infinite;
+}
+
+.fan-chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  background: #cffafe;
+  color: #0e7490;
+  vertical-align: middle;
+}
+
+.btn-fan {
+  background: #0891b2;
+  color: #fff;
+}
+.btn-fan:hover:not(:disabled) {
+  background: #0e7490;
+}
+
+@media (max-width: 768px) {
+  .circle-actions { gap: 6px; }
+  .btn-circle { width: 36px; height: 36px; }
 }

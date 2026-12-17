@@ -13,6 +13,12 @@ espParams = {
         "METHOD": "POST",
         "DURATION": 5000,
     },
+    
+    "FAN": {
+        "PATH": "/api/v1/relays/2",
+        "METHOD": "PUT"
+    },
+    
     "PROBE_TIMEOUT": 0.8,
     "CONTROL_TIMEOUT": 4.0,
 }

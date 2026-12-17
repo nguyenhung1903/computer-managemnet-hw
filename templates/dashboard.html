@@ -20,7 +20,7 @@
         <th style="width: 72px;">Status</th>
         <th style="width: 220px;">Device</th>
         <th>Telemetry</th>
-        <th style="width: 140px; text-align: right;">Power</th>
+        <th style="width: 196px; text-align: right;">Controls</th>
       </tr>
     </thead>
     <tbody id="deviceTableBody"></tbody>
@@ -121,6 +121,7 @@
     tbody.innerHTML = currentDevices.map(d => {
       const isOn = d.pc_status === "ON";
       const isOff = d.pc_status === "OFF";
+      const isUnreachable = d.pc_status === "UNREACHABLE";
       const isExpanded = expandedIds.has(d.id);
       const dotClass = isOn ? "dot-on" : "dot-off";
       const safeName = escapeHtml(d.name);
@@ -128,6 +129,10 @@
 
       const relay1 = d.relays?.["1"]?.state || "-";
       const relay2 = d.relays?.["2"]?.state || "-";
+      const relay2State = String(d.relays?.["2"]?.state || "OFF").toUpperCase();
+      const isFanOn = relay2State === "ON";
+      const nextFanState = isFanOn ? "OFF" : "ON";
+
       const m = d.socket_metrics || {};
 
       const cpuLoadVal = m.cpu_load !== null && m.cpu_load !== undefined ? `${m.cpu_load}%` : null;
@@ -151,7 +156,10 @@
           </td>
 
           <td class="cell-info">
-            <div class="pc-name">${safeName}</div>
+            <div class="pc-name">
+              ${safeName}
+              ${isFanOn ? '<span class="fan-chip">FAN ON</span>' : ""}
+            </div>
             <div class="pc-ip">${safeIp}</div>
           </td>
 
@@ -190,8 +198,27 @@
                 ${isOn ? "" : "disabled"}
                 onclick="sendPower(${d.id}, 'software_off', this)"
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-                  <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2.5" y="2.5" width="19" height="14" rx="2"></rect>
+                  <line x1="12" y1="16.5" x2="12" y2="20.5"></line>
+                  <line x1="8" y1="20.5" x2="16" y2="20.5"></line>
+                  <path d="M14.47 7.33A3.5 3.5 0 1 1 9.53 7.33"></path>
+                  <line x1="12" y1="5.4" x2="12" y2="9.5"></line>
+                </svg>
+              </button>
+
+              <button
+                class="btn-circle btn-circle-fan ${isFanOn ? "active" : ""}"
+                title="Fan (Relay 2): ${isFanOn ? "ON — click to turn OFF" : "OFF — click to turn ON"}"
+                ${isUnreachable ? "disabled" : ""}
+                onclick="toggleFan(${d.id}, '${nextFanState}', this)"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M11.4 9.9 C11.0 7.2 11.2 4.1 13.0 2.6 C14.9 1.0 18.0 2.4 17.6 5.2 C17.3 7.5 15.2 9.1 13.3 10.2 Z" />
+                  <path d="M11.4 9.9 C11.0 7.2 11.2 4.1 13.0 2.6 C14.9 1.0 18.0 2.4 17.6 5.2 C17.3 7.5 15.2 9.1 13.3 10.2 Z" transform="rotate(90 12 12)" />
+                  <path d="M11.4 9.9 C11.0 7.2 11.2 4.1 13.0 2.6 C14.9 1.0 18.0 2.4 17.6 5.2 C17.3 7.5 15.2 9.1 13.3 10.2 Z" transform="rotate(180 12 12)" />
+                  <path d="M11.4 9.9 C11.0 7.2 11.2 4.1 13.0 2.6 C14.9 1.0 18.0 2.4 17.6 5.2 C17.3 7.5 15.2 9.1 13.3 10.2 Z" transform="rotate(270 12 12)" />
+                  <circle cx="12" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8" />
                 </svg>
               </button>
 
@@ -227,6 +254,11 @@
                 Last seen: <b>${d.last_seen ? new Date(d.last_seen).toLocaleString() : "-"}</b>
               </div>
               <div class="detail-actions">
+                <button
+                  class="btn btn-fan btn-sm"
+                  ${isUnreachable ? "disabled" : ""}
+                  onclick="toggleFan(${d.id}, '${nextFanState}', this)"
+                >Fan: ${isFanOn ? "Turn OFF" : "Turn ON"}</button>
                 <button
                   class="btn btn-danger btn-sm"
                   ${isOn ? "" : "disabled"}
@@ -284,6 +316,35 @@
       }
     } catch (err) {
       showBanner("Network error while sending power command.", true);
+    } finally {
+      await fetchDevices();
+    }
+  }
+
+  async function toggleFan(deviceId, nextState, btnEl) {
+    const device = currentDevices.find(d => d.id === deviceId);
+    const name = device ? device.name : `#${deviceId}`;
+
+    btnEl.disabled = true;
+    try {
+      const res = await fetch(`/api/v1/devices/${deviceId}/fan`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ state: nextState })
+      });
+      if (res.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
+      const data = await res.json();
+      if (res.ok) {
+        showBanner(`Fan (Relay 2) on "${name}" turned ${data.state}.`);
+        setTimeout(fetchDevices, 500);
+      } else {
+        showBanner(data.detail || "Fan control failed.", true);
+      }
+    } catch (err) {
+      showBanner("Network error while controlling fan.", true);
     } finally {
       await fetchDevices();
     }
