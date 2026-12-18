@@ -17,7 +17,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Expose application port
-EXPOSE 8000
+EXPOSE 9000 9001
 
 # Start application
 CMD ["python", "app.py"]

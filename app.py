@@ -1,10 +1,18 @@
 from fastapi import FastAPI
+from contextlib import asynccontextmanager
 from fastapi.staticfiles import StaticFiles
 from routers.api.v1.router import router
 from routers.web import web_router, http_exception_handler
 from core.database import init_db
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from configs import envParams, verParams
+from services.socket_service import start_socket_server, stop_socket_server
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await start_socket_server()
+    yield
+    await stop_socket_server()
 
 init_db()
 app = FastAPI(
@@ -13,6 +21,7 @@ app = FastAPI(
     docs_url=None if envParams.ENV == "production" else "/docs",
     redoc_url=None if envParams.ENV == "production" else "/redoc",
     openapi_url=None if envParams.ENV == "production" else "/openapi.json",
+    lifespan=lifespan,
 )
 
 app.mount("/static", StaticFiles(directory=envParams.APP.STATIC_DIR), name="static")

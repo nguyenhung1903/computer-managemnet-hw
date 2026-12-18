@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from core.database import get_connection
 from configs import espParams, envParams
+from services.socket_service import get_socket_metrics
 
 def get_local_subnet() -> ipaddress.IPv4Network:
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -151,15 +152,17 @@ def get_all_devices_live() -> List[Dict[str, Any]]:
                 "wifi_connected": wifi_connected,
                 "relays": relays,
                 "last_seen": now if live_data else d["last_seen"],
-                # Dữ liệu từ Socket Service (tạm để loading)
-                "socket_metrics": {
-                    "status": "loading",
-                    "cpu_info": None,
-                    "total_ram": None,
-                    "cpu_load": None,
-                    "mem_load": None,
-                    "network_traffic": None,
-                },
+                # # Dữ liệu từ Socket Service (tạm để loading)
+                # "socket_metrics": {
+                #     "status": "loading",
+                #     "cpu_info": None,
+                #     "total_ram": None,
+                #     "cpu_load": None,
+                #     "mem_load": None,
+                #     "network_traffic": None,
+                # },
+                
+                "socket_metrics": get_socket_metrics(device_id=d["id"], esp_ip=ip),
             })
         conn.commit()
 

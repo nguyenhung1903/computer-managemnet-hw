@@ -13,6 +13,8 @@ from services.device_service import (
 )
 from services.log_service import add_log
 
+from services.socket_service import send_command_to_device
+
 router = APIRouter()
 
 
@@ -54,12 +56,28 @@ async def power_device(
     device = get_device_by_id(device_id)
     target = f"{device['name']} ({device['ip']})" if device else f"Device #{device_id}"
 
+    # if data.action == "software_off":
+        
+    #     add_log(username, "SOFTWARE_OFF", target, "FAILED", "Socket service not connected yet")
+    #     raise HTTPException(
+    #         status_code=503,
+    #         detail="Socket service is not connected yet. Software shutdown is unavailable.",
+    #     )
+    
     if data.action == "software_off":
-        add_log(username, "SOFTWARE_OFF", target, "FAILED", "Socket service not connected yet")
-        raise HTTPException(
-            status_code=503,
-            detail="Socket service is not connected yet. Software shutdown is unavailable.",
+        sent = await send_command_to_device(
+            command={"cmd": "shutdown"},
+            device_id=device_id,
+            esp_ip=device["ip"] if device else None,
         )
+        if not sent:
+            add_log(username, "SOFTWARE_OFF", target, "FAILED", "Agent socket is not connected")
+            raise HTTPException(
+                status_code=503,
+                detail="PC agent is not connected via socket. Software shutdown is unavailable.",
+            )
+        add_log(username, "SOFTWARE_OFF", target, "SUCCESS", "Sent shutdown command via socket")
+        return {"ok": True, "ip": device["ip"], "action": "software_off"}
 
     relay_action = "force_off" if data.action == "force_off" else "power"
     result = control_device_power(device_id, relay_action)

@@ -18,6 +18,14 @@ envParams = {
         "ACCESS_TOKEN_EXPIRE_MINUTES": int(os.getenv("APP_ACCESS_TOKEN_EXPIRE_MINUTES", 60)),
     },
     
+    "SOCKET": {
+        "HOST": os.getenv("SOCKET_HOST"),
+        "PORT": os.getenv("SOCKET_PORT"),
+        "TIMEOUT": int(os.getenv("SOCKET_TIMEOUT_SEC")),
+        "MAX_LINE_BYTES": int(os.getenv("SOCKET_MAX_LINE_BYTES")),
+        "AUTH_TOKEN": os.getenv("SOCKET_AUTH_TOKEN"),
+    },
+    
     "DATABASE": {
         "PATH": os.getenv("DB_PATH"),
     },
