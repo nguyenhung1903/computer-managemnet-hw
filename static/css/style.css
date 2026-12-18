@@ -130,12 +130,12 @@ body { background: #f3f4f6; color: #111827; min-height: 100vh; }
 /* Expanded Detail Row */
 .device-detail-row { display: none; }
 .device-detail-row.open { display: table-row; }
-.device-detail-row td { background: #fefce8; border-bottom: 1px solid #fde68a; padding: 16px 20px; }
+.device-detail-row td { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 16px 20px; }
 .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
-.detail-box { background: #fff; border: 1px solid #f3f4f6; border-radius: 8px; padding: 10px 12px; }
+.detail-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; }
 .detail-box-label { font-size: 11px; color: #6b7280; text-transform: uppercase; margin-bottom: 4px; }
 .detail-box-value { font-size: 13px; font-weight: 600; color: #111827; word-break: break-word; }
-.detail-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-top: 10px; border-top: 1px solid #fde68a; }
+.detail-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-top: 10px; border-top: 1px solid #e5e7eb; }
 .detail-meta { font-size: 12px; color: #6b7280; }
 .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
@@ -192,13 +192,22 @@ body { background: #f3f4f6; color: #111827; min-height: 100vh; }
     margin-bottom: 10px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.04);
   }
+
   .device-main-row.expanded {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
     margin-bottom: 0;
-    border-bottom-color: #fde68a;
+    border-bottom-color: #e5e7eb;
   }
-  .device-main-row td { display: block; padding: 0; border: none; }
+
+  .device-detail-row td {
+    display: block;
+    padding: 14px;
+    border: 1px solid #e5e7eb;
+    border-top: none;
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+  }
 
   .cell-avatar { grid-area: avatar; align-self: center; }
   .cell-info { grid-area: info; align-self: center; min-width: 0; }
