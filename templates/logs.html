@@ -6,12 +6,12 @@
 <div class="toolbar">
   <h2>Activity Logs (<span id="logCount">0</span>)</h2>
   <div class="toolbar-actions">
-    <select id="statusFilter" class="select-input" onchange="fetchLogs()">
+    <select id="statusFilter" class="select-input" onchange="fetchLogs(true)">
       <option value="">All Status</option>
       <option value="SUCCESS">Success</option>
       <option value="FAILED">Failed</option>
     </select>
-    <button class="btn btn-outline btn-sm" onclick="fetchLogs()">Refresh</button>
+    <button class="btn btn-outline btn-sm" onclick="fetchLogs(true)">Refresh</button>
     <button class="btn btn-danger btn-sm" onclick="clearAllLogs()">Clear</button>
   </div>
 </div>
@@ -34,6 +34,8 @@
   </table>
 </div>
 
+<div id="logsSentinel" class="logs-sentinel" style="display: none;"></div>
+
 <div id="logsEmpty" class="empty-state" style="display: none;">
   <p style="font-weight: 600; color: #374151; margin-bottom: 4px;">No activity logs yet</p>
   <p style="font-size: 13px;">LAN scans, power commands, and device updates will appear here.</p>
@@ -42,6 +44,18 @@
 
 {% block scripts %}
 <script>
+  const PAGE_SIZE = 20;
+
+  let isLoading = false;
+  let isPolling = false;
+  let hasMore = true;
+  let hasLoadError = false;
+  let offset = 0;
+  let newestId = null;
+  let totalCount = 0;
+  let requestSeq = 0;
+  const loadedIds = new Set();
+
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, "&amp;")
@@ -58,55 +72,227 @@
     banner.style.display = "block";
   }
 
-  function renderLogs(logs) {
-    const tbody = document.getElementById("logsTableBody");
-    const wrap = document.getElementById("logsTableWrap");
-    const empty = document.getElementById("logsEmpty");
-    document.getElementById("logCount").textContent = logs.length;
+  function hideLogBanner() {
+    const banner = document.getElementById("logBanner");
+    banner.style.display = "none";
+  }
 
-    if (!logs || logs.length === 0) {
-      tbody.innerHTML = "";
-      wrap.style.display = "none";
-      empty.style.display = "block";
+  function buildRowHtml(log) {
+    const badgeClass = log.status === "SUCCESS" ? "log-badge-ok" : "log-badge-err";
+    const timeStr = new Date(log.create_time).toLocaleString();
+    return `
+      <tr class="log-row">
+        <td data-label="Time" class="log-time">${escapeHtml(timeStr)}</td>
+        <td data-label="Status"><span class="log-badge ${badgeClass}">${escapeHtml(log.status)}</span></td>
+        <td data-label="Action"><span class="log-action">${escapeHtml(log.action)}</span></td>
+        <td data-label="Target" class="log-target">${escapeHtml(log.target)}</td>
+        <td data-label="Message" class="log-msg">${escapeHtml(log.message)}</td>
+        <td data-label="User" class="log-actor">${escapeHtml(log.actor)}</td>
+      </tr>
+    `;
+  }
+
+  function updateCounter() {
+    document.getElementById("logCount").textContent = totalCount;
+  }
+
+  function renderSentinel(mode = "idle") {
+    const sentinel = document.getElementById("logsSentinel");
+    if (mode === "hidden") {
+      sentinel.style.display = "none";
+      sentinel.innerHTML = "";
       return;
     }
 
-    empty.style.display = "none";
-    wrap.style.display = "block";
-
-    tbody.innerHTML = logs.map(log => {
-      const badgeClass = log.status === "SUCCESS" ? "log-badge-ok" : "log-badge-err";
-      const timeStr = new Date(log.create_time).toLocaleString();
-      return `
-        <tr class="log-row">
-          <td data-label="Time" class="log-time">${escapeHtml(timeStr)}</td>
-          <td data-label="Status"><span class="log-badge ${badgeClass}">${escapeHtml(log.status)}</span></td>
-          <td data-label="Action"><span class="log-action">${escapeHtml(log.action)}</span></td>
-          <td data-label="Target" class="log-target">${escapeHtml(log.target)}</td>
-          <td data-label="Message" class="log-msg">${escapeHtml(log.message)}</td>
-          <td data-label="User" class="log-actor">${escapeHtml(log.actor)}</td>
-        </tr>
-      `;
-    }).join("");
+    sentinel.style.display = "flex";
+    if (mode === "loading") {
+      sentinel.innerHTML = `<span class="spinner-dark"></span><span>Loading logs...</span>`;
+    } else if (mode === "error") {
+      sentinel.innerHTML = `<span>Failed to load logs.</span><button type="button" class="logs-retry-btn" onclick="retryLoadMore()">Retry</button>`;
+    } else if (!hasMore) {
+      if (loadedIds.size === 0) {
+        sentinel.textContent = "";
+      } else if (loadedIds.size < totalCount) {
+        sentinel.textContent = `Showing ${loadedIds.size} of ${totalCount} — click Refresh for newer logs`;
+      } else {
+        sentinel.textContent = `All ${totalCount} log(s) loaded`;
+      }
+    } else {
+      sentinel.textContent = `Showing ${loadedIds.size} of ${totalCount} — scroll down to load more`;
+    }
   }
 
-  async function fetchLogs() {
+  function retryLoadMore() {
+    hasLoadError = false;
+    fetchLogs(loadedIds.size === 0);
+  }
+
+  function checkAndLoadMore() {
+    if (!hasMore || isLoading || hasLoadError) return;
+    const sentinel = document.getElementById("logsSentinel");
+    if (!sentinel || sentinel.style.display === "none") return;
+    const rect = sentinel.getBoundingClientRect();
+    if (rect.top <= window.innerHeight + 200) {
+      fetchLogs(false);
+    }
+  }
+
+  async function fetchLogs(reset = false) {
+    if (!reset && (isLoading || !hasMore)) return;
+
+    const mySeq = reset ? ++requestSeq : requestSeq;
+    const tbody = document.getElementById("logsTableBody");
+    const wrap = document.getElementById("logsTableWrap");
+    const empty = document.getElementById("logsEmpty");
     const status = document.getElementById("statusFilter").value;
-    const params = new URLSearchParams({ limit: "150" });
+
+    if (reset) {
+      isPolling = false;
+      hasLoadError = false;
+      hasMore = true;
+      offset = 0;
+      newestId = null;
+      totalCount = 0;
+      loadedIds.clear();
+      tbody.innerHTML = "";
+      wrap.style.display = "none";
+      empty.style.display = "none";
+      hideLogBanner();
+    }
+
+    const currentOffset = offset;
+    const params = new URLSearchParams({
+      limit: String(PAGE_SIZE),
+      offset: String(currentOffset),
+    });
     if (status) params.append("status", status);
 
+    isLoading = true;
+    renderSentinel("loading");
+
+    let addedCount = 0;
     try {
       const res = await fetch(`/api/v1/logs?${params.toString()}`);
+      if (mySeq !== requestSeq) return;
+
       if (res.status === 401) {
         window.location.href = "/login";
         return;
       }
-      if (res.ok) {
-        const data = await res.json();
-        renderLogs(data.logs);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      if (mySeq !== requestSeq) return;
+
+      const items = Array.isArray(data.logs) ? data.logs : [];
+      totalCount = Number.isFinite(data.total) ? data.total : items.length;
+      updateCounter();
+
+      const freshItems = items.filter(log => !loadedIds.has(log.id));
+      addedCount = freshItems.length;
+
+      if (freshItems.length > 0) {
+        tbody.insertAdjacentHTML("beforeend", freshItems.map(buildRowHtml).join(""));
+        for (const log of freshItems) {
+          loadedIds.add(log.id);
+          if (newestId === null || log.id > newestId) {
+            newestId = log.id;
+          }
+        }
+      }
+
+      offset = Number.isFinite(data.next_offset)
+        ? data.next_offset
+        : currentOffset + items.length;
+      hasMore = Boolean(data.has_more && items.length > 0);
+      hasLoadError = false;
+
+      if (loadedIds.size === 0) {
+        wrap.style.display = "none";
+        empty.style.display = "block";
+        renderSentinel("hidden");
+      } else {
+        empty.style.display = "none";
+        wrap.style.display = "block";
+        renderSentinel("idle");
       }
     } catch (err) {
+      if (mySeq !== requestSeq) return;
+      hasLoadError = true;
+      renderSentinel("error");
       showLogBanner("Failed to load logs.", true);
+    } finally {
+      if (mySeq === requestSeq) {
+        isLoading = false;
+        if (!hasLoadError && hasMore && addedCount > 0) {
+          requestAnimationFrame(checkAndLoadMore);
+        }
+      }
+    }
+  }
+
+  async function pollNewLogs() {
+    if (document.hidden || isLoading || isPolling) return;
+    if (newestId === null) {
+      if (!hasLoadError) fetchLogs(true);
+      return;
+    }
+
+    const mySeq = requestSeq;
+    const status = document.getElementById("statusFilter").value;
+    const params = new URLSearchParams({
+      limit: String(PAGE_SIZE),
+      offset: "0",
+    });
+    if (status) params.append("status", status);
+
+    isPolling = true;
+    try {
+      const res = await fetch(`/api/v1/logs?${params.toString()}`);
+      if (mySeq !== requestSeq) return;
+      if (res.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
+      if (!res.ok) return;
+
+      const data = await res.json();
+      if (mySeq !== requestSeq) return;
+
+      const newTotal = Number.isFinite(data.total) ? data.total : totalCount;
+      const items = Array.isArray(data.logs) ? data.logs : [];
+      const newItems = items.filter(log => log.id > newestId && !loadedIds.has(log.id));
+
+      // Nếu log bị xóa ở tab khác hoặc có từ 20 log mới trở lên cùng lúc -> tải lại từ đầu
+      if (newTotal < loadedIds.size || (newItems.length >= PAGE_SIZE && data.has_more)) {
+        fetchLogs(true);
+        return;
+      }
+
+      totalCount = newTotal;
+      updateCounter();
+
+      if (newItems.length > 0) {
+        const tbody = document.getElementById("logsTableBody");
+        tbody.insertAdjacentHTML("afterbegin", newItems.map(buildRowHtml).join(""));
+        for (const log of newItems) {
+          loadedIds.add(log.id);
+          if (log.id > newestId) newestId = log.id;
+        }
+        // Dịch offset theo số dòng mới chèn ở đầu để lần cuộn tiếp không đọc lặp
+        offset += newItems.length;
+        document.getElementById("logsEmpty").style.display = "none";
+        document.getElementById("logsTableWrap").style.display = "block";
+        renderSentinel("idle");
+      }
+    } catch (err) {
+      console.error("Failed to poll new logs:", err);
+    } finally {
+      if (mySeq === requestSeq) {
+        isPolling = false;
+      }
     }
   }
 
@@ -114,9 +300,13 @@
     if (!confirm("Clear all activity logs?")) return;
     try {
       const res = await fetch("/api/v1/logs", { method: "DELETE" });
+      if (res.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
       if (res.ok) {
+        await fetchLogs(true);
         showLogBanner("Activity logs cleared.");
-        await fetchLogs();
       } else {
         showLogBanner("Failed to clear logs.", true);
       }
@@ -125,7 +315,15 @@
     }
   }
 
-  fetchLogs();
-  setInterval(fetchLogs, 10000);
+  const sentinelEl = document.getElementById("logsSentinel");
+  const observer = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting && !isLoading && hasMore && !hasLoadError) {
+      fetchLogs(false);
+    }
+  }, { rootMargin: "200px 0px" });
+  observer.observe(sentinelEl);
+
+  fetchLogs(true);
+  setInterval(pollNewLogs, 10000);
 </script>
 {% endblock %}

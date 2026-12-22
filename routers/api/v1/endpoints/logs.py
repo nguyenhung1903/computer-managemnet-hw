@@ -8,12 +8,18 @@ router = APIRouter()
 
 @router.get("")
 async def list_logs(
-    limit: int = Query(default=100, ge=1, le=500),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     action: Optional[str] = None,
     status: Optional[str] = None,
     _: str = Depends(require_user),
 ):
-    return {"logs": get_logs(limit=limit, action=action, status=status)}
+    return get_logs(
+        limit=limit,
+        offset=offset,
+        action=action,
+        status=status,
+    )
 
 
 @router.delete("")

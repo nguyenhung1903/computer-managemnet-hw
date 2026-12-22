@@ -17,26 +17,47 @@ def add_log(actor: str, action: str, target: str, status: str, message: str) -> 
 
 
 def get_logs(
-    limit: int = 100,
+    limit: int = 20,
+    offset: int = 0,
     action: Optional[str] = None,
     status: Optional[str] = None,
-) -> List[Dict[str, Any]]:
-    query = "SELECT * FROM logs WHERE 1=1"
+) -> Dict[str, Any]:
+    clauses: List[str] = []
     params: List[Any] = []
 
     if action:
-        query += " AND action = ?"
+        clauses.append("action = ?")
         params.append(action)
     if status:
-        query += " AND status = ?"
+        clauses.append("status = ?")
         params.append(status)
 
-    query += " ORDER BY id DESC LIMIT ?"
-    params.append(limit)
+    where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+
+    query = (
+        "SELECT id, actor, action, target, status, message, create_time "
+        f"FROM logs{where} ORDER BY id DESC LIMIT ? OFFSET ?"
+    )
 
     with get_connection() as conn:
-        rows = conn.execute(query, params).fetchall()
-    return [dict(row) for row in rows]
+        rows = conn.execute(query, params + [limit + 1, offset]).fetchall()
+
+        total: Optional[int] = None
+        count_query = f"SELECT COUNT(*) FROM logs{where}"
+        total = conn.execute(count_query, params).fetchone()[0]
+
+    has_more = len(rows) > limit
+    items = [dict(row) for row in rows[:limit]]
+    next_offset = offset + len(items)
+
+    return {
+        "logs": items,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "has_more": has_more,
+        "next_offset": next_offset if has_more else None,
+    }
 
 
 def clear_logs() -> int:

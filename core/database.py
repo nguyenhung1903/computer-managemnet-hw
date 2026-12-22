@@ -5,6 +5,8 @@ from configs import envParams
 def get_connection() -> sqlite3.Connection:
     conn = sqlite3.connect(envParams.DATABASE.PATH)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode = WAL;")
+    conn.execute("PRAGMA synchronous = NORMAL;")
     return conn
 
 def init_db() -> None:
@@ -43,5 +45,18 @@ def init_db() -> None:
                 create_time TEXT NOT NULL
             )
         """)
+        
+        # create index
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_logs_action_status_id
+                ON logs (action, status, id DESC);
+        """)
+        
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_logs_status_id
+                ON logs (status, id DESC);
+        """)
+        
+        
         
         conn.commit()
