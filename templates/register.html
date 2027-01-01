@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Create new account</title>
-  <link rel="stylesheet" href="/static/css/style.css?v=20261222">
+  <link rel="stylesheet" href="/static/css/style.css?v=20270101">
   <link rel="icon" type="image/svg+xml" href="/favicon.ico">
 </head>
 <body>
@@ -39,6 +39,16 @@
       <div id="error" class="error"></div>
     </form>
   </div>
+
+  <footer class="footer">
+      <div class="footer-inner">
+        <p class="footer-copy">
+          &copy; <script>document.write(/\d{4}/.exec(Date())[0])</script>
+          <a href="https://github.com/nguyenhung1903" target="_blank" rel="noopener noreferrer">An Hung Nguyen</a>
+          &middot; {{ ver.TITLE if ver is defined and ver.TITLE else "Computer Management" }}. All rights reserved.
+        </p>
+      </div>
+  </footer>
 
   <script>
     document.getElementById("registerForm").addEventListener("submit", async (e) => {

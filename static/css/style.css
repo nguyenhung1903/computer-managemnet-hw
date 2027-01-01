@@ -1,8 +1,63 @@
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-body { background: #f3f4f6; color: #111827; min-height: 100vh; }
+body { background: #f3f4f6; color: #111827; min-height: 100vh; display: flex; flex-direction: column;}
+
+.container {
+  flex: 1;
+  width: 100%;
+}
+
+/* Footer */
+.footer {
+  margin-top: auto;
+  background: #fff;
+  border-top: 1px solid #e5e7eb;
+}
+
+.footer-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 20px;
+  text-align: center;
+}
+
+.footer-copy {
+  margin: 0;
+  font-size: 13px;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+.footer-copy a {
+  color: #2563eb;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.footer-copy a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .footer-inner {
+    padding: 14px 16px;
+  }
+
+  .footer-copy {
+    font-size: 12px;
+  }
+}
 
 /* Auth Forms */
 .center-box { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+.center-box {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
 .card { background: #fff; padding: 28px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); width: 100%; max-width: 360px; }
 .card h2 { margin-bottom: 20px; text-align: center; }
 .form-group { margin-bottom: 14px; }

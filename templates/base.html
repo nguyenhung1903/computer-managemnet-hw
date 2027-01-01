@@ -7,7 +7,7 @@
   <meta name="description" content="{{ ver.DESCRIPTION }}">
   {% endif %}
   <title>{% block title %}{{ ver.TITLE if ver is defined and ver.TITLE else "Computer Management" }}{% endblock %}</title>
-  <link rel="stylesheet" href="/static/css/style.css?v=20261222">
+  <link rel="stylesheet" href="/static/css/style.css?v=20270101">
   <link rel="icon" type="image/svg+xml" href="/favicon.ico">
 </head>
 <body>
@@ -67,7 +67,17 @@
   <main class="container">
     {% block content %}{% endblock %}
   </main>
-
+  
+  <footer class="footer">
+      <div class="footer-inner">
+        <p class="footer-copy">
+          &copy; <script>document.write(/\d{4}/.exec(Date())[0])</script>
+          <a href="https://github.com/nguyenhung1903" target="_blank" rel="noopener noreferrer">An Hung Nguyen</a>
+          &middot; {{ ver.TITLE if ver is defined and ver.TITLE else "Computer Management" }}. All rights reserved.
+        </p>
+      </div>
+  </footer>
+  
   <script>
     function toggleMobileMenu() {
       const menu = document.getElementById("mobileMenu");
